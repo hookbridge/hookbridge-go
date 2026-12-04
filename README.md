@@ -74,6 +74,8 @@ _ = client.DeleteEndpoint(ctx, endpoint.ID)
 
 Define event types, subscribe endpoints to them, and send an event without naming an endpoint: it is fanned out to every endpoint whose subscriptions match. `Send` is unchanged. Endpoint ids on events (`TargetEndpointID`, event message `EndpointID`) are public `ep_...` ids.
 
+> Event types must be turned on for your project first: in the Hookbridge console, go to Projects, edit the project, and check **Turn on event types**. Until then, event type calls return 404 and sending with an event type returns 400.
+
 ```go
 _, _ = client.CreateEventType(ctx, hookbridge.CreateEventTypeRequest{Name: "order.created", Group: stringPtr("orders")})
 
