@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/hookbridge/hookbridge-go/v2"
+	"github.com/hookbridge/hookbridge-go/v3"
 )
 
 func TestReplayAllDryRun(t *testing.T) {

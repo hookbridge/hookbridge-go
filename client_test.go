@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hookbridge/hookbridge-go/v2"
+	"github.com/hookbridge/hookbridge-go/v3"
 )
 
 // Test configuration from environment variables
@@ -129,7 +129,7 @@ func TestWebhookSending(t *testing.T) {
 		t.Fatalf("Failed to create test endpoint: %v", err)
 	}
 	defer func() {
-		_ = client.DeleteEndpoint(ctx, endpoint.ID)
+		_, _ = client.DeleteEndpoint(ctx, endpoint.ID)
 	}()
 
 	t.Run("should send a webhook and return message ID", func(t *testing.T) {
@@ -228,7 +228,7 @@ func TestMessageOperations(t *testing.T) {
 		t.Fatalf("Failed to create test endpoint: %v", err)
 	}
 	defer func() {
-		_ = client.DeleteEndpoint(ctx, endpoint.ID)
+		_, _ = client.DeleteEndpoint(ctx, endpoint.ID)
 	}()
 
 	// Create a test message
@@ -479,7 +479,7 @@ func TestAPIKeyManagement(t *testing.T) {
 		}
 
 		// Delete the key we just created
-		err = client.DeleteAPIKey(ctx, newKey.KeyID)
+		_, err = client.DeleteAPIKey(ctx, newKey.KeyID)
 		if err != nil {
 			t.Fatalf("DeleteAPIKey failed: %v", err)
 		}
@@ -498,7 +498,7 @@ func TestAPIKeyManagement(t *testing.T) {
 	})
 
 	t.Run("should return NotFoundError when deleting non-existent key", func(t *testing.T) {
-		err := client.DeleteAPIKey(ctx, "key_nonexistent_12345")
+		_, err := client.DeleteAPIKey(ctx, "key_nonexistent_12345")
 		if err == nil {
 			t.Fatal("Expected error for non-existent key")
 		}
@@ -557,7 +557,7 @@ func TestEndpointManagement(t *testing.T) {
 		}
 
 		// Delete
-		err = client.DeleteEndpoint(ctx, endpoint.ID)
+		_, err = client.DeleteEndpoint(ctx, endpoint.ID)
 		if err != nil {
 			t.Fatalf("DeleteEndpoint failed: %v", err)
 		}
@@ -584,7 +584,7 @@ func TestEndpointManagement(t *testing.T) {
 			t.Fatalf("CreateEndpoint failed: %v", err)
 		}
 		defer func() {
-			_ = client.DeleteEndpoint(ctx, endpoint.ID)
+			_, _ = client.DeleteEndpoint(ctx, endpoint.ID)
 		}()
 
 		list, err := client.ListEndpoints(ctx, nil)
@@ -614,14 +614,14 @@ func TestEndpointManagement(t *testing.T) {
 			t.Fatalf("CreateEndpoint failed: %v", err)
 		}
 		defer func() {
-			_ = client.DeleteEndpoint(ctx, endpoint.ID)
+			_, _ = client.DeleteEndpoint(ctx, endpoint.ID)
 		}()
 
 		originalSecret := endpoint.SigningSecret
 
-		rotated, err := client.RotateEndpointSecret(ctx, endpoint.ID)
+		rotated, err := client.CreateEndpointSigningKey(ctx, endpoint.ID)
 		if err != nil {
-			t.Fatalf("RotateEndpointSecret failed: %v", err)
+			t.Fatalf("CreateEndpointSigningKey failed: %v", err)
 		}
 
 		if rotated.ID != endpoint.ID {

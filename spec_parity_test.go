@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hookbridge/hookbridge-go/v2"
+	"github.com/hookbridge/hookbridge-go/v3"
 )
 
 func newMockClient(t *testing.T, handler http.HandlerFunc) *hookbridge.Client {
@@ -72,9 +72,9 @@ func TestSpecParitySigningKeys(t *testing.T) {
 		t.Fatalf("ListEndpointSigningKeys failed: %#v %v", keys, err)
 	}
 
-	createdKey, err := client.RotateEndpointSecret(ctx, "ep_1")
+	createdKey, err := client.CreateEndpointSigningKey(ctx, "ep_1")
 	if err != nil || createdKey.SigningSecret != "whsec_new" {
-		t.Fatalf("RotateEndpointSecret failed: %#v %v", createdKey, err)
+		t.Fatalf("CreateEndpointSigningKey failed: %#v %v", createdKey, err)
 	}
 
 	if err := client.DeleteEndpointSigningKey(ctx, "ep_1", "sk_2"); err != nil {

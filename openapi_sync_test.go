@@ -1,10 +1,13 @@
 package hookbridge_test
 
 import (
+	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"testing"
 
-	"github.com/hookbridge/hookbridge-go/v2"
+	"github.com/hookbridge/hookbridge-go/v3"
 )
 
 func marshalMap(t *testing.T, v any) map[string]any {
@@ -149,8 +152,75 @@ func TestSyncEndpointResponseFields(t *testing.T) {
 	}
 }
 
+func TestSyncHMACSignatureScheme(t *testing.T) {
+	requests := map[string]any{
+		"create inbound": hookbridge.CreateInboundEndpointRequest{HMACSignatureScheme: ptr("stripe")},
+		"update inbound": hookbridge.UpdateInboundEndpointRequest{HMACSignatureScheme: ptr("stripe")},
+		"create pull":    hookbridge.CreatePullEndpointRequest{HMACSignatureScheme: ptr("stripe")},
+		"update pull":    hookbridge.UpdatePullEndpointRequest{HMACSignatureScheme: ptr("stripe")},
+	}
+	for name, v := range requests {
+		if m := marshalMap(t, v); m["hmac_signature_scheme"] != "stripe" {
+			t.Errorf("%s: %#v", name, m)
+		}
+	}
+
+	var ib hookbridge.InboundEndpoint
+	unmarshalInto(t, `{"id":"i","hmac_signature_scheme":"stripe"}`, &ib)
+	if ib.HMACSignatureScheme == nil || *ib.HMACSignatureScheme != "stripe" {
+		t.Fatalf("inbound endpoint: %#v", ib)
+	}
+	var cib hookbridge.CreateInboundEndpointResponse
+	unmarshalInto(t, `{"id":"i","hmac_signature_scheme":"stripe"}`, &cib)
+	if cib.HMACSignatureScheme == nil || *cib.HMACSignatureScheme != "stripe" {
+		t.Fatalf("create inbound resp: %#v", cib)
+	}
+	var pe hookbridge.PullEndpoint
+	unmarshalInto(t, `{"id":"p","hmac_signature_scheme":"stripe"}`, &pe)
+	if pe.HMACSignatureScheme == nil || *pe.HMACSignatureScheme != "stripe" {
+		t.Fatalf("pull endpoint: %#v", pe)
+	}
+}
+
+func TestHMACSignatureSchemeCreateRoundTrip(t *testing.T) {
+	var gotPaths []string
+	client := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		if body["hmac_signature_scheme"] != "stripe" {
+			t.Errorf("%s body missing scheme: %#v", r.URL.Path, body)
+		}
+		gotPaths = append(gotPaths, r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"data":{"id":"x_1","hmac_signature_scheme":"stripe"},"meta":{"request_id":"req_1"}}`)
+	})
+	ctx := context.Background()
+
+	inbound, err := client.CreateInboundEndpoint(ctx, hookbridge.CreateInboundEndpointRequest{
+		VerifyHMAC:          ptr(true),
+		HMACSecret:          ptr("whsec_placeholder"),
+		HMACSignatureScheme: ptr("stripe"),
+	})
+	if err != nil || inbound.HMACSignatureScheme == nil || *inbound.HMACSignatureScheme != "stripe" {
+		t.Fatalf("CreateInboundEndpoint: %#v %v", inbound, err)
+	}
+	pull, err := client.CreatePullEndpoint(ctx, hookbridge.CreatePullEndpointRequest{
+		VerifyHMAC:          ptr(true),
+		HMACSecret:          ptr("whsec_placeholder"),
+		HMACSignatureScheme: ptr("stripe"),
+	})
+	if err != nil || pull.HMACSignatureScheme == nil || *pull.HMACSignatureScheme != "stripe" {
+		t.Fatalf("CreatePullEndpoint: %#v %v", pull, err)
+	}
+	if len(gotPaths) != 2 {
+		t.Fatalf("paths: %v", gotPaths)
+	}
+}
+
 func TestSyncZeroValueRequestsOmitNewKeys(t *testing.T) {
-	newKeys := []string{"retention_hours", "ephemeral", "ttl_minutes", "hmac_signature_encoding", "direction", "inbound_endpoint_id"}
+	newKeys := []string{"retention_hours", "ephemeral", "ttl_minutes", "hmac_signature_encoding", "hmac_signature_scheme", "direction", "inbound_endpoint_id"}
 	cases := map[string]any{
 		"SendRequest":                  hookbridge.SendRequest{},
 		"CreateEndpointRequest":        hookbridge.CreateEndpointRequest{},

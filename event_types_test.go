@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hookbridge/hookbridge-go/v2"
+	"github.com/hookbridge/hookbridge-go/v3"
 )
 
 func TestSendEvent(t *testing.T) {
