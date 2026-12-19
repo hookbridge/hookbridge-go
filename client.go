@@ -20,7 +20,7 @@ const (
 	defaultTimeout = 30 * time.Second
 	defaultRetries = 3
 	// Version is the SDK version, sent in the User-Agent header.
-	Version   = "2.4.0"
+	Version   = "3.0.0"
 	userAgent = "hookbridge-go/" + Version
 )
 
@@ -438,6 +438,15 @@ func (c *Client) ReplayFromDLQ(ctx context.Context, messageID string) (*ReplayRe
 	return &resp.Data, nil
 }
 
+// Health checks that the API service is up. It does not require authentication.
+func (c *Client) Health(ctx context.Context) (*HealthResponse, error) {
+	var resp HealthResponse
+	if err := c.doPublic(ctx, http.MethodGet, "/health", &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 // ListAPIKeys retrieves all API keys for the project.
 func (c *Client) ListAPIKeys(ctx context.Context) ([]APIKey, error) {
 	var resp apiResponse[[]APIKey]
@@ -457,9 +466,12 @@ func (c *Client) CreateAPIKey(ctx context.Context, mode APIKeyMode, label *strin
 }
 
 // DeleteAPIKey deletes an API key.
-func (c *Client) DeleteAPIKey(ctx context.Context, keyID string) error {
-	var resp apiResponse[struct{}]
-	return c.do(ctx, http.MethodDelete, "/v1/api-keys/"+keyID, nil, &resp)
+func (c *Client) DeleteAPIKey(ctx context.Context, keyID string) (*ToggleResourceResponse, error) {
+	var resp apiResponse[ToggleResourceResponse]
+	if err := c.do(ctx, http.MethodDelete, "/v1/api-keys/"+keyID, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp.Data, nil
 }
 
 // CreateEndpoint creates a new webhook endpoint.
@@ -508,9 +520,12 @@ func (c *Client) UpdateEndpoint(ctx context.Context, endpointID string, req Upda
 }
 
 // DeleteEndpoint deletes an endpoint (soft-delete).
-func (c *Client) DeleteEndpoint(ctx context.Context, endpointID string) error {
-	var resp apiResponse[struct{}]
-	return c.do(ctx, http.MethodDelete, "/v1/endpoints/"+endpointID, nil, &resp)
+func (c *Client) DeleteEndpoint(ctx context.Context, endpointID string) (*ToggleResourceResponse, error) {
+	var resp apiResponse[ToggleResourceResponse]
+	if err := c.do(ctx, http.MethodDelete, "/v1/endpoints/"+endpointID, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp.Data, nil
 }
 
 // PauseEndpoint pauses an outbound endpoint.
@@ -532,8 +547,8 @@ func (c *Client) ResumeEndpoint(ctx context.Context, endpointID string) (*Toggle
 }
 
 // CreateEndpointSigningKey creates a new signing key for an endpoint.
-func (c *Client) CreateEndpointSigningKey(ctx context.Context, endpointID string) (*RotateSecretResponse, error) {
-	var resp apiResponse[RotateSecretResponse]
+func (c *Client) CreateEndpointSigningKey(ctx context.Context, endpointID string) (*CreateSigningKeyResponse, error) {
+	var resp apiResponse[CreateSigningKeyResponse]
 	if err := c.do(ctx, http.MethodPost, "/v1/endpoints/"+endpointID+"/signing-keys", nil, &resp); err != nil {
 		return nil, err
 	}
@@ -553,11 +568,6 @@ func (c *Client) ListEndpointSigningKeys(ctx context.Context, endpointID string)
 func (c *Client) DeleteEndpointSigningKey(ctx context.Context, endpointID, keyID string) error {
 	var resp apiResponse[struct{}]
 	return c.do(ctx, http.MethodDelete, "/v1/endpoints/"+endpointID+"/signing-keys/"+keyID, nil, &resp)
-}
-
-// RotateEndpointSecret rotates the signing secret for an endpoint.
-func (c *Client) RotateEndpointSecret(ctx context.Context, endpointID string) (*RotateSecretResponse, error) {
-	return c.CreateEndpointSigningKey(ctx, endpointID)
 }
 
 // CreatePullEndpoint creates a new pull endpoint.
@@ -843,8 +853,8 @@ func (c *Client) ResumeInboundEndpoint(ctx context.Context, endpointID string) (
 }
 
 // CreateInboundSigningKey creates a new delivery signing key for an inbound endpoint.
-func (c *Client) CreateInboundSigningKey(ctx context.Context, endpointID string) (*RotateSecretResponse, error) {
-	var resp apiResponse[RotateSecretResponse]
+func (c *Client) CreateInboundSigningKey(ctx context.Context, endpointID string) (*CreateSigningKeyResponse, error) {
+	var resp apiResponse[CreateSigningKeyResponse]
 	if err := c.do(ctx, http.MethodPost, "/v1/inbound-endpoints/"+endpointID+"/signing-keys", nil, &resp); err != nil {
 		return nil, err
 	}
@@ -1305,8 +1315,17 @@ func (c *Client) do(ctx context.Context, method, path string, body any, result a
 	return c.doWithBaseURL(ctx, c.baseURL, method, path, body, result)
 }
 
+// doPublic performs an HTTP request with retries without sending credentials.
+func (c *Client) doPublic(ctx context.Context, method, path string, result any) error {
+	return c.doRequest(ctx, c.baseURL, method, path, nil, result, false)
+}
+
 // doWithBaseURL performs an HTTP request with retries using the specified base URL.
 func (c *Client) doWithBaseURL(ctx context.Context, baseURL, method, path string, body any, result any) error {
+	return c.doRequest(ctx, baseURL, method, path, body, result, true)
+}
+
+func (c *Client) doRequest(ctx context.Context, baseURL, method, path string, body any, result any, withToken bool) error {
 	var bodyBytes []byte
 	var err error
 	if body != nil {
@@ -1340,7 +1359,7 @@ func (c *Client) doWithBaseURL(ctx context.Context, baseURL, method, path string
 			return &NetworkError{Err: err}
 		}
 
-		if err := c.authorize(ctx, req); err != nil {
+		if err := c.setHeaders(ctx, req, withToken); err != nil {
 			return err
 		}
 		if body != nil {

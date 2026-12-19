@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.0.0
+
+### Breaking changes
+- The module path is now `github.com/hookbridge/hookbridge-go/v3`. Upgrade with `go get github.com/hookbridge/hookbridge-go/v3` and change your imports from `/v2` to `/v3`.
+- `DeleteEndpoint` and `DeleteAPIKey` now return `(*ToggleResourceResponse, error)` with the server reply (`Deleted`, and `ID` for endpoints) instead of just `error`.
+- Removed `DLQMessage.FailedAt`: the server never sent it.
+- Removed `RotateEndpointSecret`. Use `CreateEndpointSigningKey`.
+- Renamed `RotateSecretResponse` to `CreateSigningKeyResponse` (returned by `CreateEndpointSigningKey` and `CreateInboundSigningKey`).
+
+### Added
+- `HMACSignatureScheme` on inbound and pull endpoints (create requests, update requests and responses). Values are `body` (default, HMAC of the raw request body) and `stripe` (Stripe webhook verification, which needs the `whsec_...` signing secret as `HMACSecret`).
+- `Health(ctx)` for `GET /health`. It needs no authentication.
+
 ## 2.4.0
 
 ### Added

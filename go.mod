@@ -1,3 +1,3 @@
-module github.com/hookbridge/hookbridge-go/v2
+module github.com/hookbridge/hookbridge-go/v3
 
 go 1.25

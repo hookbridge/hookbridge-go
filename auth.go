@@ -69,6 +69,11 @@ func contextHeader(ctx context.Context, key any, header string) (string, error) 
 // authorize sets the per-request authentication, project and client headers.
 // It runs on every attempt so a refreshed token is picked up by retries.
 func (c *Client) authorize(ctx context.Context, req *http.Request) error {
+	return c.setHeaders(ctx, req, true)
+}
+
+// setHeaders sets the project, client and User-Agent headers, and the bearer token when withToken is true.
+func (c *Client) setHeaders(ctx context.Context, req *http.Request, withToken bool) error {
 	project, err := contextHeader(ctx, projectCtxKey{}, projectHeader)
 	if err != nil {
 		return err
@@ -78,19 +83,20 @@ func (c *Client) authorize(ctx context.Context, req *http.Request) error {
 		return err
 	}
 
-	token, err := c.tokens.Token(ctx)
-	if err != nil && ctx.Err() != nil {
-		return &TimeoutError{Err: ctx.Err()}
+	if withToken {
+		token, err := c.tokens.Token(ctx)
+		if err != nil && ctx.Err() != nil {
+			return &TimeoutError{Err: ctx.Err()}
+		}
+		if err != nil || token == "" || hasControlChar(token) {
+			return &AuthenticationError{APIError: &APIError{
+				Code:    "TOKEN_SOURCE_ERROR",
+				Message: "failed to get access token",
+				cause:   err,
+			}}
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	if err != nil || token == "" || hasControlChar(token) {
-		return &AuthenticationError{APIError: &APIError{
-			Code:    "TOKEN_SOURCE_ERROR",
-			Message: "failed to get access token",
-			cause:   err,
-		}}
-	}
-
-	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("User-Agent", userAgent)
 	if project != "" {
 		req.Header.Set(projectHeader, project)

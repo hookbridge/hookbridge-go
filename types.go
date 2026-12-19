@@ -171,8 +171,6 @@ type DLQMessage struct {
 	AttemptCount int    `json:"attempt_count"`
 	LastError    string `json:"last_error"`
 	CreatedAt    string `json:"created_at"`
-	// Deprecated: the server never sends failed_at; this field is always empty.
-	FailedAt string `json:"failed_at"`
 
 	Status            MessageStatus `json:"status,omitempty"`
 	DeliveredAt       *time.Time    `json:"delivered_at,omitempty"`
@@ -357,6 +355,14 @@ type UpdateResourceResponse struct {
 	Subscriptions *EventSubscriptions `json:"subscriptions,omitempty"`
 }
 
+// HealthResponse is the API health check payload.
+type HealthResponse struct {
+	Status    string    `json:"status"`
+	Service   string    `json:"service"`
+	Version   string    `json:"version"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
 // ToggleResourceResponse indicates whether a resource state was changed.
 type ToggleResourceResponse struct {
 	ID               string `json:"id"`
@@ -392,6 +398,7 @@ type PullEndpoint struct {
 	VerifyHMAC             *bool               `json:"verify_hmac,omitempty"`
 	HMACHeaderName         *string             `json:"hmac_header_name,omitempty"`
 	HMACSignatureEncoding  *string             `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string             `json:"hmac_signature_scheme,omitempty"`
 	TimestampHeaderName    *string             `json:"timestamp_header_name,omitempty"`
 	TimestampTTLSeconds    *int                `json:"timestamp_ttl_seconds,omitempty"`
 	VerifyIPAllowlist      *bool               `json:"verify_ip_allowlist,omitempty"`
@@ -416,6 +423,7 @@ type CreatePullEndpointRequest struct {
 	VerifyHMAC             *bool     `json:"verify_hmac,omitempty"`
 	HMACHeaderName         *string   `json:"hmac_header_name,omitempty"`
 	HMACSignatureEncoding  *string   `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string   `json:"hmac_signature_scheme,omitempty"`
 	HMACSecret             *string   `json:"hmac_secret,omitempty"`
 	TimestampHeaderName    *string   `json:"timestamp_header_name,omitempty"`
 	TimestampTTLSeconds    *int      `json:"timestamp_ttl_seconds,omitempty"`
@@ -445,6 +453,7 @@ type UpdatePullEndpointRequest struct {
 	VerifyHMAC             *bool     `json:"verify_hmac,omitempty"`
 	HMACHeaderName         *string   `json:"hmac_header_name,omitempty"`
 	HMACSignatureEncoding  *string   `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string   `json:"hmac_signature_scheme,omitempty"`
 	HMACSecret             *string   `json:"hmac_secret,omitempty"`
 	TimestampHeaderName    *string   `json:"timestamp_header_name,omitempty"`
 	TimestampTTLSeconds    *int      `json:"timestamp_ttl_seconds,omitempty"`
@@ -596,8 +605,8 @@ type SigningKey struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// RotateSecretResponse is retained as a compatibility alias for created signing keys.
-type RotateSecretResponse struct {
+// CreateSigningKeyResponse is the one-time payload returned when a signing key is created.
+type CreateSigningKeyResponse struct {
 	ID            string    `json:"id"`
 	SigningSecret string    `json:"signing_secret"`
 	KeyHint       string    `json:"key_hint"`
@@ -702,6 +711,7 @@ type InboundEndpoint struct {
 	VerifyStaticToken      bool       `json:"verify_static_token"`
 	VerifyHMAC             bool       `json:"verify_hmac"`
 	HMACSignatureEncoding  *string    `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string    `json:"hmac_signature_scheme,omitempty"`
 	VerifyIPAllowlist      bool       `json:"verify_ip_allowlist"`
 	IngestResponseCode     int        `json:"ingest_response_code"`
 	IdempotencyHeaderNames []string   `json:"idempotency_header_names"`
@@ -736,6 +746,7 @@ type CreateInboundEndpointRequest struct {
 	VerifyHMAC             *bool     `json:"verify_hmac,omitempty"`
 	HMACHeaderName         *string   `json:"hmac_header_name,omitempty"`
 	HMACSignatureEncoding  *string   `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string   `json:"hmac_signature_scheme,omitempty"`
 	HMACSecret             *string   `json:"hmac_secret,omitempty"`
 	TimestampHeaderName    *string   `json:"timestamp_header_name,omitempty"`
 	TimestampTTLSeconds    *int      `json:"timestamp_ttl_seconds,omitempty"`
@@ -757,6 +768,7 @@ type CreateInboundEndpointResponse struct {
 	IngestURL             string     `json:"ingest_url"`
 	SecretToken           string     `json:"secret_token"`
 	HMACSignatureEncoding *string    `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme   *string    `json:"hmac_signature_scheme,omitempty"`
 	Ephemeral             *bool      `json:"ephemeral,omitempty"`
 	ExpiresAt             *time.Time `json:"expires_at,omitempty"`
 	SigningKeyID          *string    `json:"signing_key_id,omitempty"`
@@ -778,6 +790,7 @@ type UpdateInboundEndpointRequest struct {
 	VerifyHMAC             *bool     `json:"verify_hmac,omitempty"`
 	HMACHeaderName         *string   `json:"hmac_header_name,omitempty"`
 	HMACSignatureEncoding  *string   `json:"hmac_signature_encoding,omitempty"`
+	HMACSignatureScheme    *string   `json:"hmac_signature_scheme,omitempty"`
 	HMACSecret             *string   `json:"hmac_secret,omitempty"`
 	TimestampHeaderName    *string   `json:"timestamp_header_name,omitempty"`
 	TimestampTTLSeconds    *int      `json:"timestamp_ttl_seconds,omitempty"`

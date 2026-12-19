@@ -5,7 +5,7 @@ Official Go SDK for HookBridge. Send webhooks with guaranteed delivery, automati
 ## Installation
 
 ```bash
-go get github.com/hookbridge/hookbridge-go/v2
+go get github.com/hookbridge/hookbridge-go/v3
 ```
 
 ## Quick Start
@@ -17,7 +17,7 @@ import (
 	"context"
 	"fmt"
 
-	hookbridge "github.com/hookbridge/hookbridge-go/v2"
+	hookbridge "github.com/hookbridge/hookbridge-go/v3"
 )
 
 func main() {
@@ -66,8 +66,8 @@ endpoint, _ := client.CreateEndpoint(ctx, hookbridge.CreateEndpointRequest{
 
 details, _ := client.GetEndpoint(ctx, endpoint.ID)
 list, _ := client.ListEndpoints(ctx, &hookbridge.EndpointsFilter{Limit: intPtr(50)})
-_, _ = client.RotateEndpointSecret(ctx, endpoint.ID)
-_ = client.DeleteEndpoint(ctx, endpoint.ID)
+_, _ = client.CreateEndpointSigningKey(ctx, endpoint.ID)
+_, _ = client.DeleteEndpoint(ctx, endpoint.ID)
 ```
 
 ## Event Types and Events
@@ -173,6 +173,13 @@ _, _ = client.UpdateInboundEndpoint(ctx, inbound.ID, hookbridge.UpdateInboundEnd
 	VerifyHMAC:     boolPtr(true),
 	HMACHeaderName: stringPtr("X-Signature"),
 	HMACSecret:     stringPtr("whsec_inbound_secret"),
+})
+
+// Stripe webhooks: use the whsec_... signing secret from Stripe, no header name needed.
+_, _ = client.UpdateInboundEndpoint(ctx, inbound.ID, hookbridge.UpdateInboundEndpointRequest{
+	VerifyHMAC:          boolPtr(true),
+	HMACSignatureScheme: stringPtr("stripe"),
+	HMACSecret:          stringPtr("whsec_..."),
 })
 ```
 
